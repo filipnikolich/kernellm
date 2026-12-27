@@ -1,0 +1,22 @@
+# Local secrets and benchmark datasets (never committed)
+.env
+.env.*
+/data
+
+# Python / build / caches
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+
+# Runtime SQLite artifacts and temporary files
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+.DS_Store
+results/*.tmp*
