@@ -30,22 +30,26 @@ Level-3 Reader     (answers from L1; calls recall_events / search_memory_disk on
 
 - Use KerneLLM once conversation or agent history passes roughly 100K tokens. Below roughly 25K tokens (such as LoCoMo), raw full-context is simpler and cheaper than paying for Decision Model scanning.
 - Use it when verbatim fidelity matters and write-time LLM summarization cost ($0.00 here) or summary drift is unacceptable, including multi-session updates and multimodal agent trajectories.
-- When running the live multi-turn `KernelRuntime` in v0.3.0, pair it with strong multi-tool callers such as `google/gemini-3.8-flash`. Recall-call deduplication for weaker tool callers is planned for v0.4.0.
+- In v0.4.0, `KernelRuntime` includes per-run `recall_events` and `search_memory_disk` deduplication, a consecutive-thrash loop guard, cache-coherent active-buffer search, and IDF-weighted snippet ranking (raising the 3-model live stress test from 18/30 in v0.3.0 to 29/30 in v0.4.0).
 
-## Benchmark summary for v0.3.0
+## Benchmark summary (v0.3.0 memory suites and v0.4.0 live runtime)
 
-All benchmark runs were self-run against the locked commit `3bbdfb8636` (tag `v0.3.0`, `git_dirty: false`) with zero changes to `src/` or `benchmarks/`. All 80 committed artifact files under [`results/official/`](results/README.md) (50 JSON result and metadata files across 44 arms, 15 `.hyp.jsonl` files, and 15 `.eval-results-gpt-4o` judge logs) pass `uv run python scripts/verify_results.py` (`complete=True`, `empty=0`, `failed=0`). SHA-256 manifests live in [`results/SHA256SUMS.txt`](results/SHA256SUMS.txt) and [`docs/leaderboards/lme_v2/SHA256SUMS.txt`](docs/leaderboards/lme_v2/SHA256SUMS.txt).
+All 80 core memory benchmark files were self-run against the locked `v0.3.0` commit (`3bbdfb8636`, `git_dirty: false`) with zero post-tag edits to `src/` or `benchmarks/` on `v0.3.0`. The 3 updated live `KernelRuntime` runs were self-run against `v0.4.0` (`12488a71df`, `git_dirty: false`). All 83 committed artifact files under [`results/official/`](results/README.md) (53 JSON result and metadata files across 50 arms, 15 `.hyp.jsonl` files, and 15 `.eval-results-gpt-4o` judge logs) pass `uv run python scripts/verify_results.py` (`complete=True`, `empty=0`, `failed=0`). SHA-256 manifests live in [`results/SHA256SUMS.txt`](results/SHA256SUMS.txt) and [`docs/leaderboards/lme_v2/SHA256SUMS.txt`](docs/leaderboards/lme_v2/SHA256SUMS.txt).
 
 KerneLLM sits on the [LongMemEval-V2](https://xiaowu0162.github.io/longmemeval-v2/) accuracy-latency Pareto frontier (self-reported, +7.10 Small and +6.31 Medium LAFS gain, +3.46 marginal gain over all published Small entries) and on the cost-Pareto frontier against our controlled baselines on [LongMemEval-S](https://github.com/xiaowu0162/LongMemEval) and [BEAM-10M](https://huggingface.co/datasets/Mohammadta/BEAM-10M). Full tables, Holm-Bonferroni adjusted p-values, Wilson 95% confidence intervals, external references, and failure modes are in [`TECHNICAL_REPORT.md`](TECHNICAL_REPORT.md).
 
-| Benchmark suite | KerneLLM v0.3.0 result | Controlled comparison and external context |
+![LongMemEval-V2 Small and Medium Pareto Frontiers](docs/assets/fig1_lme_v2_pareto.png)
+
+![LongMemEval-S Controlled Decision Model Arena](docs/assets/fig2_lme_s_cost_arena.png)
+
+| Benchmark suite | KerneLLM result | Controlled comparison and external context |
 |---|---|---|
-| [LongMemEval-S](https://github.com/xiaowu0162/LongMemEval) Decision Arena (N=500, `gpt-6-luna`) | 92.80% at $1.34 (`d1.3-ultra`), 91.40% at $0.29 (`pplx-decider:free`) | Top 3 of 6 Decision Models beat `Chunk-Dense + BGE-Reranker` (88.20%, $1.66) and `FTS5` (86.60%) after Holm-Bonferroni correction (`p_adj <= 0.036`). Matches `Full-Context` (92.80%, $7.47) at 5.6x to 26x lower cost. |
-| [LongMemEval-S](https://github.com/xiaowu0162/LongMemEval) stronger reader (N=500, `Claude Opus 5.6`) | 98.20% (491/500, 50.4x L1 compression) | Uncontrolled published references with different readers: [ContextStream](https://contextstream.io/benchmarks) reports 96.8% and [LongMemOS](https://longmemos.com/) reports 95.40%. |
-| [BEAM-10M](https://huggingface.co/datasets/Mohammadta/BEAM-10M) (N=200, 115.9M raw tokens, `Gemini-3.8-Flash`) | 73.18% (1,111x unique compression, $5.31) | Beats `fts5_verbatim` (64.22%, exact 10-conv permutation `p = 0.0078`). Ahead in 8/10 conversations over `dense_verbatim` (68.92%, `p = 0.094`) and `hybrid_verbatim` (67.88%, `p = 0.076`, not significant at alpha = 0.05) at the lowest cost of all 4 arms. Uncontrolled published references: [past.dev](https://past.dev/) reports 85.03%, Graphon 73.0%, and [LongMemOS](https://longmemos.com/) 57.13% rubric mean (62.00% pass rate). |
-| [LongMemEval-V2](https://xiaowu0162.github.io/longmemeval-v2/) Small and Medium (N=451 each, self-reported on unmodified upstream harness) | Small: +7.100 LAFS (55.88% at 3.24s, 57.21% at 4.21s, 73.39% at 20.72s). Medium: +6.312 LAFS (50.11% at 7.08s, 72.06% at 23.73s). | Submission archives are built locally and not yet listed on the public leaderboard. On Small, `AgentRunbook-C` (74.9% at 108.3s) and `OPS-Agentic-Memory-v1` (81.37% at 153.6s) reach higher raw accuracy at 5.2x and 7.4x higher latency. On Medium, `sys2_mm` beats `AgentRunbook-C` (70.1% at 139.9s) on both accuracy and latency (5.9x faster). |
-| Open-weight small-active stack (`qwen4-35b-a3b` + `groundhog-1`, OpenRouter API) | LME-S 94.80% ($0.98), BEAM-10M 72.54% ($0.79), [LoCoMo](https://github.com/snap-research/locomo) 91.95% Cat 1-4 and 82.74% Cat 5 ($5.59) | Evaluated over OpenRouter API endpoints using open-weight 3B-active and 4B-active MoE models that can be self-hosted. |
-| Live `KernelRuntime` stress test (N=10 probes x 3 models, 0% judge) | 18/30 (60.0%): `Gemini-3.8-Flash` 10/10, `DeepSeek-V4.1-Flash` 5/10, `gpt-6-luna` 3/10 | `LLM_COMPACTION` wins on 2 of 3 models (30/30). On `Gemini-3.8-Flash`, KerneLLM ties 10/10 at 24% lower cost and 35% lower latency. In v0.3.0, `runtime/loop.py` has no recall-call deduplication or loop detector (see [`TECHNICAL_REPORT.md`](TECHNICAL_REPORT.md#8-limitations-and-planned-v040-work)). |
+| [LongMemEval-S](https://github.com/xiaowu0162/LongMemEval) Decision Arena (N=500, `gpt-6-luna`, v0.3.0) | 92.80% at $1.34 (`d1.3-ultra`), 91.40% at $0.29 (`pplx-decider:free`) | Top 3 of 6 Decision Models beat `Chunk-Dense + BGE-Reranker` (88.20%, $1.66) and `FTS5` (86.60%) after Holm-Bonferroni correction (`p_adj <= 0.036`). Matches `Full-Context` (92.80%, $7.47) at 5.6x to 26x lower cost. |
+| [LongMemEval-S](https://github.com/xiaowu0162/LongMemEval) stronger reader (N=500, `Claude Opus 5.6`, v0.3.0) | 98.20% (491/500, 50.4x L1 compression) | Uncontrolled published references with different readers: [ContextStream](https://contextstream.io/benchmarks) reports 96.8% and [LongMemOS](https://longmemos.com/) reports 95.40%. |
+| [BEAM-10M](https://huggingface.co/datasets/Mohammadta/BEAM-10M) (N=200, 115.9M raw tokens, `Gemini-3.8-Flash`, v0.3.0) | 73.18% (1,111x unique compression, $5.31) | Beats `fts5_verbatim` (64.22%, exact 10-conv permutation `p = 0.0078`). Ahead in 8/10 conversations over `dense_verbatim` (68.92%, `p = 0.094`) and `hybrid_verbatim` (67.88%, `p = 0.076`, not significant at alpha = 0.05) at the lowest cost of all 4 arms. Uncontrolled published references: [past.dev](https://past.dev/) reports 85.03%, Graphon 73.0%, and [LongMemOS](https://longmemos.com/) 57.13% rubric mean (62.00% pass rate). |
+| [LongMemEval-V2](https://xiaowu0162.github.io/longmemeval-v2/) Small and Medium (N=451 each, v0.3.0, self-reported on unmodified upstream harness) | Small: +7.100 LAFS (55.88% at 3.24s, 57.21% at 4.21s, 73.39% at 20.72s). Medium: +6.312 LAFS (50.11% at 7.08s, 72.06% at 23.73s). | Submission archives are built locally and not yet listed on the public leaderboard. On Small, `AgentRunbook-C` (74.9% at 108.3s) and `OPS-Agentic-Memory-v1` (81.37% at 153.6s) reach higher raw accuracy at 5.2x and 7.4x higher latency. On Medium, `sys2_mm` beats `AgentRunbook-C` (70.1% at 139.9s) on both accuracy and latency (5.9x faster). |
+| Open-weight small-active stack (`qwen4-35b-a3b` + `groundhog-1`, OpenRouter API, v0.3.0) | LME-S 94.80% ($0.98), BEAM-10M 72.54% ($0.79), [LoCoMo](https://github.com/snap-research/locomo) 91.95% Cat 1-4 and 82.74% Cat 5 ($5.59) | Evaluated over OpenRouter API endpoints using open-weight 3B-active and 4B-active MoE models that can be self-hosted. |
+| Live `KernelRuntime` stress test (N=10 probes x 3 models, 0% judge, **v0.4.0**) | **29/30 (96.7%)**: `Gemini-3.8-Flash` 10/10, `DeepSeek-V4.1-Flash` 10/10, `gpt-6-luna` 9/10 | Up from 18/30 (60.0%) in v0.3.0 after adding recall deduplication, loop guard, cache-coherent search, and IDF snippet ranking. Near-parity with `LLM_COMPACTION` (30/30); on `Gemini-3.8-Flash`, KerneLLM ties 10/10 at 43% lower latency (40.9s vs 72.3s) and 6% lower cost ($0.080 vs $0.085). |
 
 [`TECHNICAL_REPORT.md`](TECHNICAL_REPORT.md) also reports results on [LongMemEval-M](https://github.com/xiaowu0162/LongMemEval) (88.80% at 418x L1 compression over 1.28M raw tokens per query), [MemoryAgentBench](https://github.com/HUST-AI-HYZ/MemoryAgentBench) (96.0% CR-SH and 26.0% CR-MH SubEM), and [MemoryArena](https://huggingface.co/datasets/ZexueHe/memoryarena) Physics (N=20; 80% vs 50% on `gpt-6-luna`, 70% vs 80% on `Gemini-3.8-Flash`).
 
@@ -58,7 +62,7 @@ KerneLLM sits on the [LongMemEval-V2](https://xiaowu0162.github.io/longmemeval-v
 uv sync --extra dev
 uv run pytest -q
 
-# Check SHA-256 hashes and provenance for all 80 committed v0.3.0 artifacts
+# Check SHA-256 hashes and provenance for all 83 committed benchmark artifacts
 uv run python scripts/verify_results.py
 ```
 
@@ -71,7 +75,7 @@ export OPENROUTER_API_KEY="sk-or-..."
 uv run kernellm chat --hybrid-embed
 ```
 
-Python runtime example. In v0.3.0, pair `KernelRuntime` with strong multi-tool callers such as `google/gemini-3.8-flash`. See [Section 8 of `TECHNICAL_REPORT.md`](TECHNICAL_REPORT.md#8-limitations-and-planned-v040-work) for recall-thrashing failure modes on other readers.
+Python runtime example using `KernelRuntime` (v0.4.0 includes per-run recall deduplication and loop protection):
 
 ```python
 from kernellm import CognitiveMMU, KernelRuntime, KernelStore, MMUConfig, RuntimeConfig

@@ -18,7 +18,7 @@ jobs:
         run: uv run ruff check src/ tests/
       - name: Run offline unit tests
         run: uv run pytest -q
-      - name: Verify all 80 committed v0.3.0 benchmark artifacts and SHA-256 checksums
+      - name: Verify all 83 committed benchmark artifacts and SHA-256 checksums
         run: uv run python scripts/verify_results.py
       - name: Verify LongMemEval-V2 archived summary checksums
         run: (cd docs/leaderboards/lme_v2 && sha256sum -c SHA256SUMS.txt)

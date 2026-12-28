@@ -1,12 +1,11 @@
-# Benchmark result artifacts for v0.3.0
+# Benchmark result artifacts (v0.3.0 and v0.4.0)
 
-This directory stores all 80 committed benchmark artifacts produced against the locked v0.3.0 commit (`3bbdfb863671e772ebfa9a46f904963a603af6e9`, `git_dirty: false`).
+This directory stores all 83 committed benchmark artifacts:
 
-- 50 JSON result and provenance metadata files checked by `uv run python scripts/verify_results.py` (44 evaluated arms, `complete=True`, `empty_count=0`, `failed_count=0`).
-- 15 `.hyp.jsonl` LongMemEval hypothesis files.
-- 15 `.eval-results-gpt-4o` LongMemEval judge evaluation logs.
+- 80 core benchmark artifacts produced against the locked `v0.3.0` commit (`3bbdfb863671e772ebfa9a46f904963a603af6e9`, `git_dirty: false`): 50 JSON result and provenance metadata files across 44 arms, 15 `.hyp.jsonl` LongMemEval hypothesis files, and 15 `.eval-results-gpt-4o` judge logs.
+- 3 live `KernelRuntime` stress-test artifacts produced against the locked `v0.4.0` commit (`12488a71df55a136b04e04fe2fcab5c621e41cbc`, `git_dirty: false`) under `official/runtime/v0.4.0_runtime_*.json`.
 
-All 80 files are listed in [`SHA256SUMS.txt`](SHA256SUMS.txt) and checked with:
+All 83 files are listed in [`SHA256SUMS.txt`](SHA256SUMS.txt) and checked with:
 
 ```bash
 uv run python scripts/verify_results.py
