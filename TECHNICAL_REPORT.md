@@ -22,16 +22,16 @@ KerneLLM v0.3.0 removes write-time LLM summarization ($0.00 write-time LLM cost)
 ### Summary of findings
 
 1. **Controlled Decision Model arena on [LongMemEval-S](https://github.com/xiaowu0162/LongMemEval) (N=500, `openai/gpt-6-luna` reader).** All 6 Decision Models score higher than `Chunk-Dense + BGE-Reranker-v2-m3` (88.20%, $1.664) and `FTS5 Verbatim` (86.60%, $0.721), and 5 of 6 cost less than BGE-Reranker. After Holm-Bonferroni correction across 6 models, 3 of 6 beat both BGE-Reranker and FTS5 (`liquid/d1.3-ultra` 92.80%, `p_adj = 0.0004`; `google/gemini-decision-2` 92.60%, `p_adj = 0.0006`; `perplexity/pplx-decider-v1.3:free` 91.40%, `p_adj = 0.036`). `d1.3-ultra` matches `Full-Context` (92.80%, $7.472) at 5.6x lower cost ($1.344). `pplx-decider-v1.3:free` reaches 91.40% at $0.288 total, 26x cheaper than `Full-Context`.
-2. **Controlled [BEAM-10M](https://huggingface.co/datasets/Mohammadta/BEAM-10M) ablation (N=200, 115.9M raw tokens, `google/gemini-3.8-flash` reader).** `ck_hybrid` reaches 73.18% (1,111x unique compression, $5.31). It beats `fts5_verbatim` (64.22%, +8.96 pp, exact 10-conversation permutation `p = 0.0078`). It leads in 8 of 10 conversations over `dense_verbatim` (68.92%, +4.26 pp, `p = 0.0938`) and `hybrid_verbatim` (67.88%, +5.30 pp, `p = 0.0762`), though neither difference reaches alpha = 0.05. It is the lowest-cost arm of the four. Among uncontrolled published external results, [past.dev](https://past.dev/) reports 85.03%, Graphon reports 73.0%, and [LongMemOS](https://longmemos.com/) reports 57.13% rubric mean (62.00% pass rate on BEAM-10M; 65.24% mean across BEAM tiers in [arXiv:2612.04831](https://arxiv.org/abs/2612.04831)).
-3. **Self-reported [LongMemEval-V2](https://xiaowu0162.github.io/longmemeval-v2/) Small and Medium (N=451 each, unmodified upstream harness, fixed `Qwen/Qwen3.5-9B` reader and `GPT-5.2` judge).** Submission archives are built locally and not yet listed on the public leaderboard. On Small, our three operating points (`deep_parallel` 55.88% at 3.24s, `deep_mm` 57.21% at 4.21s, `sys2_mm` 73.39% at 20.72s) achieve +7.100 LAFS gain (62.865 vs 55.765 reference) and add +3.46 marginal LAFS over all published Small submissions combined. On raw accuracy alone, `AgentRunbook-C` (74.9% at 108.3s) and `OPS-Agentic-Memory-v1` (81.37% at 153.6s) score higher at 5.2x and 7.4x higher latency. On Medium (60M to 115M raw tokens per query), `deep_mm` (50.11% at 7.08s) and `sys2_mm` (72.06% at 23.73s) achieve +6.312 LAFS gain (57.386 vs 51.074 reference), beating both `AgentRunbook-R` (57.0% at 25.8s) and `AgentRunbook-C` (70.1% at 139.9s) on accuracy and latency while dropping 1.33 pp from Small across a 5x larger haystack.
+2. **Controlled [BEAM-10M](https://huggingface.co/datasets/Mohammadta/BEAM-10M) ablation (N=200, 115.9M raw tokens, `google/gemini-3.8-flash` reader).** `ck_hybrid` reaches 73.18% (1,111x unique / 299x billed reader / 241.6x total read-pipeline compression, $5.31 excluding $0.41 judge). It beats `fts5_verbatim` (64.22%, +8.96 pp, exact 10-conversation permutation `p = 0.0078`). It leads in 8 of 10 conversations over `dense_verbatim` (68.92%, +4.26 pp, `p = 0.0938`) and `hybrid_verbatim` (67.88%, +5.30 pp, `p = 0.0762`), though neither difference reaches alpha = 0.05. Total cost ($5.31) sits slightly below the other three arms ($5.38–$5.44, within 1–2.5% single-run variation). Among uncontrolled published external results, [past.dev](https://past.dev/) reports 85.03% (with `gpt-5.6-luna` as reader and judge; our `gpt-5.6-luna` run scores 64.73% with a different judge), and its benchmark table lists Graphon (73.0%), Exabase M-1 (68.0%), and Hindsight (64.1%); [LongMemOS](https://longmemos.com/) reports 57.13% rubric mean (62.00% pass rate on BEAM-10M; 65.24% mean across BEAM tiers in [arXiv:2612.04831](https://arxiv.org/abs/2612.04831)).
+3. **Self-reported [LongMemEval-V2](https://xiaowu0162.github.io/longmemeval-v2/) Small and Medium (N=451 each, unmodified upstream harness, fixed `Qwen/Qwen3.5-9B` reader and `GPT-5.2` judge).** Official submission archives have been submitted and are pending leaderboard review. On Small, our three operating points (`deep_parallel` 55.88% at 3.24s, `deep_mm` 57.21% at 4.21s, `sys2_mm` 73.39% at 20.72s) achieve +7.100 LAFS gain (62.865 vs 55.765 reference) and add +3.46 marginal LAFS over all published Small submissions combined. On raw accuracy alone, `AgentRunbook-C` (74.9% at 108.3s), `AgentRunbook-C v2 Online` (75.61% at 130.5s), and `OPS-Agentic-Memory-v1` (81.37% at 153.6s) score higher at 5.2x to 7.4x higher latency. On Medium (~500 trajectories per query, 5x Small), `deep_mm` (50.11% at 7.08s) and `sys2_mm` (72.06% at 23.73s) achieve +6.312 LAFS gain (57.386 vs 51.074 reference), running 5.9x faster than `AgentRunbook-C` (70.1% at 139.9s; 95% Wilson CI [67.7, 76.0] overlaps 70.1%) while dropping 1.33 pp from Small across a 5x larger haystack.
 4. **Open-weight small-active-parameter stack (evaluated via OpenRouter API).** `qwen/qwen4-35b-a3b` (3B active MoE) paired with `baseten/groundhog-1` (4B active MoE) scores 94.80% on LongMemEval-S ($0.98), 72.54% on BEAM-10M ($0.79), and 91.95% Cat 1-4 / 82.74% Cat 5 on LoCoMo ($5.59).
-5. **Known weaknesses and v0.4.0 runtime fix.** On the live `KernelRuntime` stress test (10 probes x 3 readers), v0.3.0 scored 18/30 vs 30/30 for `LLM_COMPACTION` because `runtime/loop.py` lacked recall deduplication and loop detection. Adding `MemoryToolGuard`, cache-coherent unflushed search, and IDF snippet ranking in v0.4.0 raised aggregate accuracy to **29/30 (96.7%, 95% CI [83.3, 99.4])**, though recall turns still cost more than rolling compaction on `gpt-6-luna` and `deepseek-v4.1-flash-1214`. On short 23K-token histories (LoCoMo), MMU scanning costs more than raw `Full-Context`. Small-N benchmarks (`MemoryArena` N=20, `Runtime` N=10) carry wide confidence intervals.
+5. **Known weaknesses and v0.4.0 runtime fix.** On the live `KernelRuntime` stress audit (3 single-run tasks, 10 checked fields per run, 0% LLM judge), v0.3.0 recovered 18/30 fields vs 30/30 for `LLM_COMPACTION`. Adding `MemoryToolGuard`, cache-coherent unflushed search, and IDF snippet ranking in v0.4.0 raised recovery to **29/30 fields** on the same task (no held-out runtime task yet). Rolling compaction still gets 30/30 and remains 3.4x–3.7x cheaper on `deepseek-v4.1-flash-1214` and `gpt-6-luna`. Because the 10 checked fields within a single run are dependent, binomial confidence intervals do not apply. On short 23K-token histories (LoCoMo), MMU scanning costs more than raw `Full-Context`. Small-N benchmarks (`MemoryArena` N=20) carry wide confidence intervals.
 
 ---
 
 ## 2. Decision model arena and stronger readers on LongMemEval-S (N=500)
 
-All runs use `longmemeval_s_cleaned.json` ([Wu et al., arXiv:2410.10813](https://arxiv.org/abs/2410.10813); 500 questions, roughly 115K raw haystack tokens per question), shared domain-agnostic system prompts, `l1_budget_tokens = 10000`, and the pinned `openai/gpt-4o-2024-08-06` judge (`complete = True`, `empty = 0`, `failed = 0`).
+All runs use `longmemeval_s_cleaned.json` ([Wu et al., arXiv:2410.10813](https://arxiv.org/abs/2410.10813); 500 questions, 129,089 measured mean raw haystack tokens per question / ~115K paper estimate), shared domain-agnostic system prompts, `l1_budget_tokens = 10000`, and the pinned `openai/gpt-4o-2024-08-06` judge (`complete = True`, `empty = 0`, `failed = 0`). Reported API costs exclude judge spend (~$0.23–$0.35 per 500-question run). Including Decision Model scanning tokens alongside reader tokens, total read-pipeline token reduction on `d1.3-ultra` is ~2.4x (yielding 5.6x lower dollar spend because Decision Model tokens are priced lower than reader tokens).
 
 ### 2.1 Controlled decision model arena (`openai/gpt-6-luna` reader, 9 systems)
 
@@ -53,7 +53,7 @@ Holding the reader, prompt, and L1 budget fixed, the top 3 Decision Models (`d1.
 
 ### 2.2 Stronger readers (`Claude Opus 5.6` and `Qwen4-35B-A3B`)
 
-External published LongMemEval-S scores ([ContextStream Benchmarks](https://contextstream.io/benchmarks) at 96.8% with Claude Opus 5.5, and [LongMemOS](https://longmemos.com/) at 95.40% with `deepseek-v4.1-flash`) use different readers and are uncontrolled references.
+External published LongMemEval-S scores ([ContextStream Benchmarks](https://contextstream.io/benchmarks) at 96.8% with Claude Opus 5.5 — whose comparison table also cites `agentmemory` 96.2%, `Mastra` 94.87%, `Mem0` 94.4%, and `supermemory` 94.0% — and [LongMemOS](https://longmemos.com/) at 95.40% with `deepseek-v4.1-flash`) use different readers and are uncontrolled references. Our `Claude Opus 5.6` run (98.20%) does not include a paired Opus `Full-Context` control, so reader strength cannot be separated from MMU contribution on that row.
 
 | Question category | KerneLLM + `Claude Opus 5.6` | KerneLLM + `Qwen4-35B-A3B` | KerneLLM + `gpt-6-luna` + `d1.3-ultra` |
 |---|---:|---:|---:|
@@ -86,7 +86,9 @@ We evaluated all 10 [BEAM-10M](https://huggingface.co/datasets/Mohammadta/BEAM-1
 
 Within the 4-arm ablation, `ck_hybrid` beats `fts5_verbatim` (`p = 0.0078`), leads in 8 of 10 conversations over `dense_verbatim` (`p = 0.0938`) and `hybrid_verbatim` (`p = 0.0762`, not significant at alpha = 0.05 with 10 clusters), and has the lowest total cost because tighter L1 packing reduces follow-up reader recall turns (38.8K billed reader tokens vs 50.9K to 55.6K for baselines).
 
-Uncontrolled published external references on BEAM-10M (different readers, judges, and undisclosed costs): [past.dev](https://past.dev/) reports 85.03%, Graphon reports 73.0% on the past.dev comparison table, and [LongMemOS](https://longmemos.com/) reports 57.13% rubric mean and 62.00% pass rate (124/200) on BEAM-10M (and 65.24% mean across BEAM tiers in [arXiv:2612.04831](https://arxiv.org/abs/2612.04831)). KerneLLM does not lead BEAM-10M on raw accuracy.
+Uncontrolled published external references on BEAM-10M (different readers, judges, and undisclosed costs; our costs exclude $0.37–$0.49 judge spend across runs, $0.41 on `ck_hybrid`): [past.dev](https://past.dev/) reports 85.03% (using `gpt-5.6-luna` as reader and judge; our `gpt-5.6-luna` run scores 64.73% with a `gpt-4.1-mini` judge), and its BEAM-10M benchmark table lists Graphon (73.0%), Exabase M-1 (68.0%), and Hindsight (64.1%). [LongMemOS](https://longmemos.com/) reports 57.13% rubric mean and 62.00% pass rate (124/200) on BEAM-10M (and 65.24% mean across BEAM tiers in [arXiv:2612.04831](https://arxiv.org/abs/2612.04831)). KerneLLM does not lead BEAM-10M on raw accuracy.
+
+![BEAM-10M Controlled Ablation and Cross-Reader Context](docs/assets/fig3_beam10m_leaderboard.png)
 
 ---
 
@@ -148,24 +150,26 @@ Because N=20 is small, exact 95% Wilson confidence intervals span roughly 35 to 
 | `gemini-3.8-flash` | `COGNITIVE_KERNEL` | 70.0% (14/20) | [48.1, 85.5] | 78.26% | 1,517 | $0.000 | $0.035 | $2.878 |
 | `gemini-3.8-flash` | `NO_MEMORY` | 25.0% (5/20) | [11.2, 46.9] | 48.01% | 0 | $0.000 | $0.000 | $2.765 |
 
-### 6.4 Live `KernelRuntime` stress test (0% judge, N=10 probes x 3 readers: v0.3.0 vs v0.4.0)
+### 6.4 Live `KernelRuntime` stress audit (0% judge, 3 single-run tasks x 10 checked fields: v0.3.0 vs v0.4.0)
 
-In v0.3.0 (`3bbdfb8636`), `LLM_COMPACTION_RUNTIME` beat `KERNELLM_RUNTIME` on 2 of 3 readers: 30/30 (100.0%, 95% CI [88.6, 100.0]) vs 18/30 (60.0%, 95% CI [42.3, 75.4]). In v0.4.0 (`12488a71df`), adding per-run `recall_events` and `search_memory_disk` deduplication, a consecutive-thrash loop guard (`runtime/guard.py`), cache-coherent unflushed buffer scanning, and IDF line-frequency snippet ranking raised `KERNELLM_RUNTIME` to **29/30 (96.7%, 95% CI [83.3, 99.4])**. Both v0.3.0 and v0.4.0 JSON logs are committed and checksummed under `results/official/runtime/`.
+Each model runs 1 long stateful task whose final answer is checked programmatically against 10 ground-truth fields (3 runs total, 30 checked fields). Because the 10 fields inside one trajectory are not independent trials, binomial confidence intervals are omitted. In v0.3.0 (`3bbdfb8636`), `LLM_COMPACTION_RUNTIME` beat `KERNELLM_RUNTIME` on 2 of 3 readers: 30/30 fields vs 18/30 fields. In v0.4.0 (`12488a71df`), adding per-run `recall_events` and `search_memory_disk` deduplication, a consecutive-thrash loop guard (`runtime/guard.py`), cache-coherent unflushed buffer scanning, and IDF line-frequency snippet ranking raised `KERNELLM_RUNTIME` to **29/30 fields** on the same stress task (no held-out runtime eval yet). Note that total billed tokens remained similar (`DeepSeek` 290K to 282K, `gpt-6-luna` 231K to 233K, `Gemini` 136K to 136K) and wall times are single-run observations (`gpt-6-luna` compaction varied from 27.4s in v0.3.0 to 36.4s in v0.4.0). Both v0.3.0 and v0.4.0 JSON logs are committed and checksummed under `results/official/runtime/`.
 
-| Reader | `KERNELLM_RUNTIME` v0.3.0 | `KERNELLM_RUNTIME` v0.4.0 [95% CI] | `LLM_COMPACTION_RUNTIME` (v0.4.0 paired) | Outcome in v0.4.0 |
+| Reader | `KERNELLM_RUNTIME` v0.3.0 | `KERNELLM_RUNTIME` v0.4.0 | `LLM_COMPACTION_RUNTIME` (v0.4.0 paired) | Outcome in v0.4.0 |
 |---|---|---|---|---|
-| `google/gemini-3.8-flash` | 10/10 ($0.0848, 48.5s) | **10/10 (100%)** [72.2, 100.0], $0.0803, 40.9s | 10/10 (100%), $0.0852, 72.3s | Tied on accuracy; KerneLLM is 43% faster and 6% cheaper |
-| `deepseek/deepseek-v4.1-flash-1214` | 5/10 ($0.0314, 65.3s) | **10/10 (100%)** [72.2, 100.0], $0.0287, 71.9s | 10/10 (100%), $0.0083, 21.8s | Tied on accuracy (+50 pp over v0.3.0); compaction cheaper/faster on this short audit |
-| `openai/gpt-6-luna` | 3/10 ($0.0271, 63.2s) | **9/10 (90%)** [59.6, 98.2], $0.0285, 69.5s | 10/10 (100%), $0.0076, 36.4s | +60 pp over v0.3.0 (missed only `webhook_hmac_header`); compaction cheaper/faster |
-| Aggregate (N=30) | 18/30 (60.0%) [42.3, 75.4] | **29/30 (96.7%)** [83.3, 99.4] | 30/30 (100.0%) [88.6, 100.0] | Near-parity overall; faster and cheaper on `gemini-3.8-flash` |
+| `google/gemini-3.8-flash` | 10/10 ($0.0848, 48.5s, 0 recalled IDs, 0 disk searches) | **10/10** ($0.0803, 40.9s, 0 recalled IDs, 0 disk searches) | 10/10 ($0.0852, 72.3s) | Tied 10/10; KerneLLM 6% cheaper and 43% faster in this single run |
+| `deepseek/deepseek-v4.1-flash-1214` | 5/10 ($0.0314, 65.3s, 31 recalled IDs, 22 disk searches) | **10/10** ($0.0287, 71.9s, 32 recalled IDs, 13 disk searches) | 10/10 ($0.0083, 21.8s) | Tied 10/10 (+5 fields vs v0.3.0); compaction 3.4x cheaper and 3.3x faster |
+| `openai/gpt-6-luna` | 3/10 ($0.0271, 63.2s, 51 recalled IDs, 7 disk searches) | **9/10** ($0.0285, 69.5s, 34 recalled IDs, 11 disk searches) | 10/10 ($0.0076, 36.4s) | +6 fields vs v0.3.0 (KerneLLM missed `webhook_hmac_header`); compaction 3.7x cheaper and 1.9x faster |
+| Aggregate (3 runs x 10 fields) | 18/30 fields | **29/30 fields** | 30/30 fields | Recovers 29/30 fields on same task; compaction still gets 30/30 |
 
-![Agentic Benchmarks and Live KernelRuntime v0.3.0 to v0.4.0](docs/assets/fig5_agentic_and_runtime_audit.png)
+![LongMemEval-S Categories and Cross-Suite Benchmarks](docs/assets/fig4_categories_and_suites.png)
+
+![Live KernelRuntime v0.3.0 to v0.4.0 Audit](docs/assets/fig5_runtime_audit.png)
 
 ---
 
 ## 7. Multimodal [LongMemEval-V2](https://xiaowu0162.github.io/longmemeval-v2/) (Small and Medium, N=451 each, self-reported)
 
-We ran the unmodified upstream `evaluation/harness.py` locally with the required `Qwen/Qwen3.5-9B` reader (`temperature = 0.6`, `top_p = 0.95`, `top_k = 20`, `max_completion_tokens = 20000`) and `openai/gpt-5.2` judge (`reasoning_effort = medium`). The memory backend uses locked `kernellm==0.3.0` ($0 write-time LLM summarization) and native multimodal `google/gemini-decision-2` screenshot verification. The `sys2_mm` operating point adds a bounded 3-step `google/gemini-3.8-flash` verifier inside `memory.query()` that calls a single Disk tool (`recall_events`). Submission archives (`kernellm_v030_small.tar.gz` and `kernellm_v030_medium.tar.gz`) were built locally with the upstream packager and are not yet listed on the public leaderboard. Published comparison entries come from [`leaderboard.json`](https://xiaowu0162.github.io/longmemeval-v2/static/data/leaderboard.json) as of December 27, 2026.
+We ran the unmodified upstream `evaluation/harness.py` locally with the required `Qwen/Qwen3.5-9B` reader (`temperature = 0.6`, `top_p = 0.95`, `top_k = 20`, `max_completion_tokens = 20000`) and `openai/gpt-5.2` judge (`reasoning_effort = medium`). The memory backend uses locked `kernellm==0.3.0` ($0 write-time LLM summarization) and native multimodal `google/gemini-decision-2` screenshot verification. The `sys2_mm` operating point adds a bounded 3-step `google/gemini-3.8-flash` verifier inside `memory.query()` that calls a single Disk tool (`recall_events`). Submission archives (`kernellm_v030_small.tar.gz` and `kernellm_v030_medium.tar.gz`) were packaged with the upstream packager, submitted via the official form, and are pending leaderboard review. Published comparison entries come from [`leaderboard.json`](https://xiaowu0162.github.io/longmemeval-v2/static/data/leaderboard.json) as of December 27, 2026.
 
 ### 7.1 LongMemEval-V2 Small (N=451: 240 Web + 211 Enterprise, 100 trajectories per query)
 
@@ -175,7 +179,7 @@ We ran the unmodified upstream `evaluation/harness.py` locally with the required
 | `sys2_mm` (System-2, single tool `recall_events`) | 74.17% | 72.51% | 73.39% [69.1, 77.3] (non-abs 82.66%, abs 50.00%) | 20.72s | 60.757 | +4.992 |
 | `deep_mm` (System-1 multimodal MMU) | 59.17% | 54.98% | 57.21% [52.6, 61.7] | 4.21s | 57.938 | +2.173 |
 | `deep_parallel` (parallel System-1 multimodal MMU) | 58.33% | 53.08% | 55.88% [51.3, 60.4] | 3.24s | 57.713 | +1.948 |
-| Published: [`AgentRunbook-C v2 Online`](https://xiaowu0162.github.io/longmemeval-v2/) | none | none | 75.61% (top point) | 26s to 130.5s | 58.588 | +2.823 |
+| Published: [`AgentRunbook-C v2 Online`](https://xiaowu0162.github.io/longmemeval-v2/) | none | none | 65.41% / 72.73% / 75.61% (low / med / xhigh) | 26.1s / 56.7s / 130.5s | 58.588 | +2.823 |
 | Published: [`Perpetual Recall V3`](https://xiaowu0162.github.io/longmemeval-v2/) | none | none | 53.22% | 1.96s | 56.861 | +1.096 |
 | Published: [`OPS-Agentic-Memory-v1`](https://xiaowu0162.github.io/longmemeval-v2/) | none | none | 81.37% | 153.6s | 56.087 | +0.322 |
 | Reference frontier (`RAG+notes` / `AR-R` / `AR-C`) | none | none | 51.0% / 58.6% / 74.9% | 0.2s / 26.9s / 108.3s | 55.765 | 0.000 |
@@ -187,7 +191,7 @@ Controlled ablations on LongMemEval-V2 Small:
 - Adding multimodal `gemini-decision-2` screenshot verification and dense hybrid retrieval raises System-1 accuracy by 10.87 pp (from 46.34% text-only to 57.21%).
 - Adding the 3-step System-2 `recall_events` verifier raises accuracy by 16.18 pp (from 57.21% to 73.39%) and doubles abstention accuracy (from roughly 25% to 50.00%).
 
-### 7.2 LongMemEval-V2 Medium (N=451: ~500 trajectories, 60M to 115M raw tokens per query)
+### 7.2 LongMemEval-V2 Medium (N=451: ~500 trajectories per query, 5x Small)
 
 | Operating point or reference frontier | Web (N=240) | Ent (N=211) | Combined (N=451) [95% CI] | Avg latency | LAFS | LAFS gain |
 |---|---:|---:|---|---:|---:|---:|
@@ -198,7 +202,7 @@ Controlled ablations on LongMemEval-V2 Small:
 | Reference: `AgentRunbook-R` | none | none | 57.00% | 25.8s | none | dominated |
 | Reference: `RAG: query -> slice + notes` | none | none | 45.90% | 0.3s | 51.074 | 0.000 |
 
-Scaling the haystack 5x from Small (100 trajectories) to Medium (~500 trajectories, 60M to 115M raw tokens per query) lowers `sys2_mm` accuracy by 1.33 pp (from 73.39% to 72.06%) and increases query latency by 3.01s (from 20.72s to 23.73s). Both `AgentRunbook-R` and `AgentRunbook-C` are strictly dominated on accuracy and latency. As of December 27, 2026, no external submissions appear on the public Medium leaderboard.
+Scaling the haystack 5x from Small (100 trajectories) to Medium (~500 trajectories per query) lowers `sys2_mm` accuracy by 1.33 pp (from 73.39% to 72.06%) and increases query latency by 3.01s (from 20.72s to 23.73s). `sys2_mm` runs 5.9x faster than `AgentRunbook-C` (70.1% at 139.9s), though its 95% Wilson CI [67.7%, 76.0%] overlaps 70.1%. As of December 27, 2026, no external submissions appear on the public Medium leaderboard.
 
 ---
 
@@ -206,7 +210,7 @@ Scaling the haystack 5x from Small (100 trajectories) to Medium (~500 trajectori
 
 ### 8.1 Completed in v0.4.0 (`12488a71df`)
 
-- Added `MemoryToolGuard` (`src/kernellm/runtime/guard.py`) with per-run `recall_events` and `search_memory_disk` deduplication, consecutive-thrash loop circuit breaking, and cache-coherent scanning of unflushed active turns, plus IDF-weighted snippet ranking in `handle_search_memory_disk`. Aggregate live `KernelRuntime` accuracy rose from 18/30 (60.0%) in v0.3.0 to 29/30 (96.7%) in v0.4.0.
+- Added `MemoryToolGuard` (`src/kernellm/runtime/guard.py`) with per-run `recall_events` and `search_memory_disk` deduplication, consecutive-thrash loop circuit breaking, and cache-coherent scanning of unflushed active turns, plus IDF-weighted snippet ranking in `handle_search_memory_disk`. Aggregate live `KernelRuntime` recovery rose from 18/30 fields in v0.3.0 to 29/30 fields in v0.4.0 on the same stress task (rolling compaction scores 30/30).
 - Replaced all 16 `assert` statements in `src/` with explicit `TypeError` checks so invariants hold under `python -O`.
 - Added explicit `ShortlistSnapshot` passing to `CognitiveMMU.assemble_l1` alongside backwards-compatible thread-local consumption.
 - Updated `HTTP-Referer` to `https://github.com/filipnikolich/kernellm`, aligned the `pyproject.toml` description with `README.md`, marked `code`/`run` CLI subcommands as experimental with clean error handling when `google-antigravity` is absent, and enabled `ruff` linting in GitHub Actions CI.
@@ -223,8 +227,11 @@ Scaling the haystack 5x from Small (100 trajectories) to Medium (~500 trajectori
 ## 9. Verification commands
 
 ```bash
-# Confirm zero edits to src/ or benchmarks/ since tag v0.3.0
-git diff v0.3.0..HEAD -- src/ benchmarks/
+# Confirm zero edits to src/ or benchmarks/ since locked v0.4.0 (v0.3.0 holds all 80 core memory artifacts; v0.4.0 adds the 3 live runtime guard artifacts)
+git diff v0.4.0..HEAD -- src/ benchmarks/
+
+# Inspect the exact v0.3.0 -> v0.4.0 runtime and hardening diff
+git diff --stat v0.3.0..v0.4.0 -- src/ benchmarks/
 
 # Check SHA-256 hashes and completeness across all 83 committed core artifacts
 uv run python scripts/verify_results.py
