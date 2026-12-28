@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import json
 import threading
+from collections.abc import Mapping
 from pathlib import Path
-from typing import Mapping
 from urllib.request import Request, urlopen
 
 from kernellm.aml_server import AMLMemoryEngine, create_aml_http_server

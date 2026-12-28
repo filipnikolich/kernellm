@@ -115,9 +115,12 @@ def score_ram_for_prompt(
             c_ans = answers[f"r_{ev.id}_continues"]
             k_ans = answers[f"r_{ev.id}_constrains"]
             d_ans = answers[f"r_{ev.id}_referenced"]
-            assert isinstance(c_ans, NoulResult)
-            assert isinstance(k_ans, NoulResult)
-            assert isinstance(d_ans, NoulResult)
+            if not (
+                isinstance(c_ans, NoulResult)
+                and isinstance(k_ans, NoulResult)
+                and isinstance(d_ans, NoulResult)
+            ):
+                raise TypeError(f"Expected NoulResult for relevance scoring of event {ev.id}")
             out[ev.id] = PromptRelevance(
                 event_id=ev.id,
                 continues_work=c_ans.probability,

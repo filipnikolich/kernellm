@@ -6,7 +6,7 @@ Zero LLM calls anywhere in this module.
 from __future__ import annotations
 
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from .models import Event, IntrinsicAxes
 
@@ -71,7 +71,7 @@ def render_pointer(
     HARD INVARIANT: Never contains LLM-generated prose or summarization.
     Only structured metadata fields + exact verbatim run-trigger slice + deterministic handle.
     """
-    ts = datetime.fromtimestamp(event.created_at, tz=timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
+    ts = datetime.fromtimestamp(event.created_at, tz=UTC).strftime("%Y-%m-%dT%H:%MZ")
     parts: list[str] = [
         f"ptr:{event.handle}",
         f"run:{event.run_id}",

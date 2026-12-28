@@ -5,7 +5,7 @@ from __future__ import annotations
 import time
 from typing import TYPE_CHECKING
 
-from ..entities import estimate_tokens, extract_event_refs, render_pointer
+from ..entities import extract_event_refs, render_pointer
 from ..models import (
     AuthorityKind,
     EdgeRelation,
@@ -27,7 +27,7 @@ from .scoring import (
 )
 
 if TYPE_CHECKING:
-    from . import CognitiveMMU
+    from . import CognitiveMMU, ShortlistSnapshot
 
 
 def assemble_l1(
@@ -37,6 +37,7 @@ def assemble_l1(
     budget_tokens: int | None = None,
     explicit_recall_ids: list[int] | None = None,
     mutate_ram: bool = False,
+    shortlist: ShortlistSnapshot | None = None,
 ) -> L1Context:
     """Just-in-time construction of the L1 Cache for one Run (strictly VERBATIM or POINTER)."""
     t0 = time.perf_counter()
@@ -44,18 +45,14 @@ def assemble_l1(
     store = mmu.store
     budget = budget_tokens if budget_tokens is not None else cfg.l1_budget_tokens
 
-    from_shortlist = mmu._shortlist_event_ids is not None
-    shortlist_run_probs = dict(mmu._shortlist_run_probs)
-    truncated_candidates_count = mmu._shortlist_truncated_count if from_shortlist else 0
-    shortlist_max_prob = mmu._shortlist_max_prob if from_shortlist else None
+    active_shortlist = shortlist if shortlist is not None else mmu.consume_shortlist()
+    from_shortlist = active_shortlist is not None
+    shortlist_run_probs = dict(active_shortlist.run_probs) if active_shortlist is not None else {}
+    truncated_candidates_count = active_shortlist.truncated_count if active_shortlist is not None else 0
+    shortlist_max_prob = active_shortlist.max_prob if active_shortlist is not None else None
 
-    if mmu._shortlist_event_ids is not None:
-        shortlist_ids = mmu._shortlist_event_ids
-        mmu._shortlist_event_ids = None
-        mmu._shortlist_run_probs = {}
-        mmu._shortlist_truncated_count = 0
-        mmu._shortlist_max_prob = None
-        shortlist_evs = store.get_events(shortlist_ids)
+    if active_shortlist is not None:
+        shortlist_evs = store.get_events(active_shortlist.event_ids)
         axes_map = store.get_axes_map([ev.id for ev in shortlist_evs])
         ram_items = [(ev, axes_map[ev.id]) for ev in shortlist_evs if ev.id in axes_map]
     else:

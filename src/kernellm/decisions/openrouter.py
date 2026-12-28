@@ -175,7 +175,7 @@ class OpenRouterDecisionsProvider(DecisionProvider):
         self._headers = {
             "Authorization": f"Bearer {resolved_key}",
             "Content-Type": "application/json",
-            "HTTP-Referer": "https://github.com/kernellm",
+            "HTTP-Referer": "https://github.com/filipnikolich/kernellm",
             "X-Title": "KerneLLM",
         }
         self._client = httpx.Client(
@@ -410,7 +410,7 @@ class OpenRouterChatClient:
         self._headers = {
             "Authorization": f"Bearer {resolved_key}",
             "Content-Type": "application/json",
-            "HTTP-Referer": "https://github.com/kernellm",
+            "HTTP-Referer": "https://github.com/filipnikolich/kernellm",
             "X-Title": "KerneLLM",
         }
         self._client = httpx.Client(

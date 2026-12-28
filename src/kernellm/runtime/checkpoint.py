@@ -208,8 +208,9 @@ class IntraRunContextManager:
         if split_idx == 0:
             split_idx = last_asst
 
-        low_watermark = int(self.checkpoint_threshold * 0.72)
-        base_overhead = self.l1_budget_tokens + self.estimate_messages_tokens([messages[1]]) + 400
+        low_watermark = int(self.checkpoint_threshold * 0.78)
+        sys_toks = self.estimate_messages_tokens([messages[0]])
+        base_overhead = min(self.l1_budget_tokens, sys_toks) + self.estimate_messages_tokens([messages[1]]) + 250
         while split_idx < last_asst:
             keep_est = base_overhead + self.estimate_messages_tokens(in_flight[split_idx:])
             if keep_est <= low_watermark:

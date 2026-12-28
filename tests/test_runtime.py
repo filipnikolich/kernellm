@@ -20,7 +20,14 @@ from kernellm import (
     RuntimeConfig,
     ScopeKind,
 )
-from kernellm.decisions.base import ChoiceResult, ChoiceSpec, DecisionProvider, DecisionResult, NoulResult, QuestionSpec
+from kernellm.decisions.base import (
+    ChoiceResult,
+    ChoiceSpec,
+    DecisionProvider,
+    DecisionResult,
+    NoulResult,
+    QuestionSpec,
+)
 from kernellm.os_kernel import SkillEntry, ToolEntry
 
 

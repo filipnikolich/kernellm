@@ -18,7 +18,7 @@ import threading
 import time
 from collections import OrderedDict
 from collections.abc import Callable
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -62,7 +62,7 @@ def _parse_timestamp_seconds(raw: Any) -> float | None:
             iso = s[:-1] + "+00:00" if s.endswith("Z") else s
             dt = datetime.fromisoformat(iso)
             if dt.tzinfo is None:
-                dt = dt.replace(tzinfo=timezone.utc)
+                dt = dt.replace(tzinfo=UTC)
             return dt.timestamp()
         except ValueError:
             return None
@@ -76,7 +76,7 @@ def _format_ts_header(ts_raw: Any, session_id: str) -> str:
     sec = _parse_timestamp_seconds(ts_raw)
     if sec is not None:
         try:
-            dt = datetime.fromtimestamp(sec, tz=timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+            dt = datetime.fromtimestamp(sec, tz=UTC).strftime("%Y-%m-%d %H:%M UTC")
             parts.append(f"Date: {dt}")
         except (ValueError, OSError, OverflowError):
             pass

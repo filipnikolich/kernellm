@@ -145,7 +145,8 @@ def page_directory_shortlist(
         answers = mmu.provider.evaluate(dir_text, q_batch)
         for rid, _, _, _ in chunk:
             ans = answers[f"dir_{rid}"]
-            assert isinstance(ans, NoulResult)
+            if not isinstance(ans, NoulResult):
+                raise TypeError(f"Expected NoulResult for dir_{rid}, got {type(ans).__name__}")
             scored.append((rid, ans.probability))
 
     scored.sort(key=lambda pair: pair[1], reverse=True)
@@ -306,7 +307,8 @@ def hierarchical_page_directory_shortlist(
         ans_map = mmu.provider.evaluate(txt, q_batch)
         for ep_id, ep_rids, _, _, _ in ch:
             ans = ans_map[f"epoch_{ep_id}"]
-            assert isinstance(ans, NoulResult)
+            if not isinstance(ans, NoulResult):
+                raise TypeError(f"Expected NoulResult for epoch_{ep_id}, got {type(ans).__name__}")
             ep_scored.append((ep_id, ep_rids, ans.probability))
 
     ep_scored.sort(key=lambda t: t[2], reverse=True)

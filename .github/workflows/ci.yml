@@ -14,6 +14,8 @@ jobs:
       - uses: astral-sh/setup-uv@v5
       - name: Install dev dependencies
         run: uv sync --extra dev
+      - name: Run ruff linter
+        run: uv run ruff check src/ tests/
       - name: Run offline unit tests
         run: uv run pytest -q
       - name: Verify all 80 committed v0.3.0 benchmark artifacts and SHA-256 checksums

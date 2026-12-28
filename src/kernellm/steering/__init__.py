@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
-from ..store.schema import is_pid_alive as _is_pid_alive
+from ..store.schema import is_pid_alive as _is_pid_alive  # noqa: F401
 from .gate import SelectiveRelevanceGate, render_steering_injection_block
 from .hooks import ensure_workspace_hooks_config, handle_agy_hook_steer
 from .models import (
     DEFAULT_MAX_STEERING_TOKENS,
     DEFAULT_STEERING_THRESHOLD,
-    HUMAN_STEER_SOURCES as _HUMAN_STEER_SOURCES,
     ActiveRunProfile,
     SteeringCandidate,
     SteeringVerdict,
@@ -16,9 +15,10 @@ from .models import (
     extract_file_paths,
     extract_focus_symbols,
     format_steering_content,
-    normalize_path as _normalize_path,
     parse_steering_metadata,
 )
+from .models import HUMAN_STEER_SOURCES as _HUMAN_STEER_SOURCES  # noqa: F401
+from .models import normalize_path as _normalize_path  # noqa: F401
 from .pipeline import (
     fetch_steering_candidates,
     poll_and_gate_for_run,
@@ -31,7 +31,6 @@ from .registry import (
     get_steering_log_totals,
     list_active_runs,
     load_steering_log,
-    locked_registry as _locked_registry,
     read_steering_log_since,
     register_active_run,
     steering_log_path,
@@ -39,6 +38,7 @@ from .registry import (
     unregister_active_run,
     update_active_run_focus,
 )
+from .registry import locked_registry as _locked_registry  # noqa: F401
 
 __all__ = [
     "DEFAULT_MAX_STEERING_TOKENS",

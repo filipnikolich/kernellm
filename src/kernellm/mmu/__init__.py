@@ -9,6 +9,7 @@ Hard invariants:
 from __future__ import annotations
 
 import threading
+from dataclasses import dataclass
 
 from ..decisions.base import DecisionProvider
 from ..models import Event, EventKind, GraphEdge, IntrinsicAxes, L1Context, PromptRelevance
@@ -31,7 +32,17 @@ from .ingest import (
 from .packing import assemble_l1
 from .scoring import score_ram_for_prompt
 
-__all__ = ["CognitiveMMU", "MMUConfig", "_extract_run_header"]
+__all__ = ["CognitiveMMU", "MMUConfig", "ShortlistSnapshot", "_extract_run_header"]
+
+
+@dataclass(frozen=True)
+class ShortlistSnapshot:
+    """Explicit shortlist state passed from Page Directory scoring into `assemble_l1`."""
+
+    event_ids: list[int]
+    run_probs: dict[int, float]
+    truncated_count: int = 0
+    max_prob: float | None = None
 
 
 class CognitiveMMU:
@@ -79,6 +90,23 @@ class CognitiveMMU:
     @_shortlist_max_prob.setter
     def _shortlist_max_prob(self, val: float | None) -> None:
         self._tl.shortlist_max_prob = val
+
+    def consume_shortlist(self) -> ShortlistSnapshot | None:
+        """Pop and return the thread-local shortlist as an explicit `ShortlistSnapshot`, if present."""
+        ids = self._shortlist_event_ids
+        if ids is None:
+            return None
+        snap = ShortlistSnapshot(
+            event_ids=list(ids),
+            run_probs=dict(self._shortlist_run_probs),
+            truncated_count=self._shortlist_truncated_count,
+            max_prob=self._shortlist_max_prob,
+        )
+        self._shortlist_event_ids = None
+        self._shortlist_run_probs = {}
+        self._shortlist_truncated_count = 0
+        self._shortlist_max_prob = None
+        return snap
 
     def ingest_event(
         self,
@@ -166,6 +194,7 @@ class CognitiveMMU:
         budget_tokens: int | None = None,
         explicit_recall_ids: list[int] | None = None,
         mutate_ram: bool = False,
+        shortlist: ShortlistSnapshot | None = None,
     ) -> L1Context:
         """Just-in-time construction of the L1 Cache for one Run."""
         return assemble_l1(
@@ -174,6 +203,7 @@ class CognitiveMMU:
             budget_tokens=budget_tokens,
             explicit_recall_ids=explicit_recall_ids,
             mutate_ram=mutate_ram,
+            shortlist=shortlist,
         )
 
     def _score_ram_for_prompt(

@@ -34,7 +34,11 @@ def print_l1_summary(
 
 def cmd_code(args: argparse.Namespace) -> None:
     """Run-as-primitive coding REPL or one-shot runner backed by Antigravity SDK + CognitiveMMU."""
-    asyncio.run(_run_code_repl(args))
+    try:
+        asyncio.run(_run_code_repl(args))
+    except (ImportError, ValueError) as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        sys.exit(2)
 
 
 async def _run_code_repl(args: argparse.Namespace) -> None:

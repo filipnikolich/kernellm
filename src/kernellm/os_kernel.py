@@ -219,7 +219,8 @@ class JITLinkerAndScheduler:
         pointer_tools: list[ToolEntry] = []
         for qid, t in tool_qids:
             res = answers[qid]
-            assert isinstance(res, NoulResult)
+            if not isinstance(res, NoulResult):
+                raise TypeError(f"Expected NoulResult for tool {t.name}, got {type(res).__name__}")
             tool_probs[t.name] = round(res.probability, 4)
             if res.probability >= self.tool_active_threshold:
                 active_tools.append(t)
@@ -231,7 +232,8 @@ class JITLinkerAndScheduler:
         pointer_skills: list[SkillEntry] = []
         for qid, s in skill_qids:
             res = answers[qid]
-            assert isinstance(res, NoulResult)
+            if not isinstance(res, NoulResult):
+                raise TypeError(f"Expected NoulResult for skill {s.name}, got {type(res).__name__}")
             skill_probs[s.name] = round(res.probability, 4)
             if res.probability >= self.skill_active_threshold:
                 active_skills.append(s)
@@ -266,9 +268,12 @@ class JITLinkerAndScheduler:
         mode_ans = answers["sched_mode"]
         decomp_ans = answers["sched_decomposable"]
         contract_ans = answers["sched_contract_first"]
-        assert isinstance(mode_ans, ChoiceResult)
-        assert isinstance(decomp_ans, NoulResult)
-        assert isinstance(contract_ans, NoulResult)
+        if not (
+            isinstance(mode_ans, ChoiceResult)
+            and isinstance(decomp_ans, NoulResult)
+            and isinstance(contract_ans, NoulResult)
+        ):
+            raise TypeError("Unexpected decision result types for schedule decision")
 
         sched = ScheduleDecision(
             mode=mode_ans.choice,

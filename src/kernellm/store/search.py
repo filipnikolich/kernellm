@@ -3,7 +3,7 @@ from __future__ import annotations
 import math
 import re
 import sqlite3
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
 from ..models import Event, EventKind
@@ -91,7 +91,7 @@ def get_run_ids_in_date_range(
         rd = parse_date_str(r.trigger_prompt[:120])
         if not rd and r.started_at > 0:
             try:
-                rd = datetime.fromtimestamp(r.started_at, tz=timezone.utc).strftime("%Y-%m-%d")
+                rd = datetime.fromtimestamp(r.started_at, tz=UTC).strftime("%Y-%m-%d")
             except (ValueError, OSError, OverflowError):
                 rd = None
         if not rd:

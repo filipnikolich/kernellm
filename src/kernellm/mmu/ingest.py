@@ -24,14 +24,14 @@ from ..models import (
     ScopeKind,
 )
 from ..store import KernelStore
-from .eviction import evict_ram_if_needed
 from .config import (
     AUTHORITY_CRITERIA,
     EPISTEMIC_CRITERIA,
     LINK_RELATION_SPECS,
-    MMUConfig,
     SCOPE_CRITERIA,
+    MMUConfig,
 )
+from .eviction import evict_ram_if_needed
 
 
 def classify_tool_unit_deterministic(event: Event) -> IntrinsicAxes:
@@ -188,11 +188,14 @@ def classify_intrinsic_batch(
             sc_ans = answers[p + "scope"]
             rc_ans = answers[p + "reconstructibility"]
             sd_ans = answers[p + "state_delta"]
-            assert isinstance(ep_ans, ChoiceResult)
-            assert isinstance(au_ans, ChoiceResult)
-            assert isinstance(sc_ans, ChoiceResult)
-            assert isinstance(rc_ans, NoulResult)
-            assert isinstance(sd_ans, NoulResult)
+            if not (
+                isinstance(ep_ans, ChoiceResult)
+                and isinstance(au_ans, ChoiceResult)
+                and isinstance(sc_ans, ChoiceResult)
+                and isinstance(rc_ans, NoulResult)
+                and isinstance(sd_ans, NoulResult)
+            ):
+                raise TypeError(f"Unexpected decision result types for event {ev.id}")
 
             authority = AuthorityKind(au_ans.choice)
             if ev.kind == EventKind.USER_MESSAGE:
@@ -336,7 +339,8 @@ def link_batch_against_ram(
     now = time.time()
     edges: list[GraphEdge] = []
     for qid, ans in answers.items():
-        assert isinstance(ans, NoulResult)
+        if not isinstance(ans, NoulResult):
+            raise TypeError(f"Expected NoulResult for edge question {qid}, got {type(ans).__name__}")
         if ans.probability >= config.edge_threshold:
             src_id, dst_id, rel = key_map[qid]
             edges.append(

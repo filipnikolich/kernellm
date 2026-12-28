@@ -320,8 +320,8 @@ def main() -> None:
     p_chat.set_defaults(func=_cmd_chat)
 
     for cmd_name, help_txt, is_oneshot in (
-        ("code", "Interactive Run-as-primitive coding REPL (Antigravity SDK + KerneLLM)", False),
-        ("run", "Execute one atomic coding Run (Antigravity SDK + KerneLLM)", True),
+        ("code", "Interactive coding REPL (experimental; requires optional google-antigravity SDK)", False),
+        ("run", "Execute one atomic coding Run (experimental; requires optional google-antigravity SDK)", True),
     ):
         p_c = sub.add_parser(cmd_name, help=help_txt)
         if is_oneshot:

@@ -21,14 +21,18 @@ from ..steering import (
     unregister_active_run,
     update_active_run_focus,
 )
-from .checkpoint import IntraRunContextManager, _message_to_events, _persist_batch_zero_write, persist_run_embeddings
+from .checkpoint import (
+    IntraRunContextManager,
+    _message_to_events,
+    _persist_batch_zero_write,
+    persist_run_embeddings,
+)
+from .guard import MemoryToolGuard
 from .tools import (
     _KERNEL_MEMORY_TOOLS,
     _REQUEST_TOOLS_SPEC,
     KERNEL_TOOL_NAMES,
     clean_messages_for_api,
-    handle_recall_events,
-    handle_search_memory_disk,
     parse_tool_arguments,
     sanitize_obj,
 )
@@ -65,7 +69,7 @@ def run_step_loop(
     run_profile_to_register: ActiveRunProfile | None,
     max_tool_inline: int,
 ) -> LoopOutcome:
-    """Run the bounded multi-step tool loop with mid-run steering, checkpoints, and atomic teardown."""
+    """Run the bounded multi-step tool loop with mid-run steering, checkpoints, and loop guard."""
     cfg = runtime.config
     messages: list[dict[str, Any]] = [
         {"role": "system", "content": build_system(initial_l1)},
@@ -74,6 +78,7 @@ def run_step_loop(
 
     recalled_ids: list[int] = []
     disk_queries: list[str] = []
+    guard = MemoryToolGuard()
     steering_injections: list[dict[str, Any]] = []
     steering_filtered_count = 0
     billed_pt = 0
@@ -83,8 +88,8 @@ def run_step_loop(
     final_answer = ""
     current_l1 = initial_l1
 
-    def _active_tool_schemas() -> list[dict[str, Any]]:
-        schemas = list(_KERNEL_MEMORY_TOOLS)
+    def _active_tool_schemas(*, include_memory_tools: bool = True) -> list[dict[str, Any]]:
+        schemas = list(_KERNEL_MEMORY_TOOLS) if include_memory_tools else []
         if runtime.tool_entries:
             schemas.append(_REQUEST_TOOLS_SPEC)
         schemas.extend(t.json_schema for t in active_user_tools.values())
@@ -149,7 +154,9 @@ def run_step_loop(
                         ),
                     },
                 ]
-            active_tools = _active_tool_schemas()
+            allow_memory_tools = not guard.suppress_memory_tools_next
+            guard.suppress_memory_tools_next = False
+            active_tools = _active_tool_schemas(include_memory_tools=allow_memory_tools)
             chat_kwargs: dict[str, Any] = {
                 "model": cfg.reader_model,
                 "messages": api_msgs,
@@ -197,25 +204,36 @@ def run_step_loop(
                 max_working_tokens=cfg.max_working_tokens,
                 checkpoint_threshold_ratio=cfg.checkpoint_threshold_ratio,
             )
+            active_recall_keys, active_search_keys = guard.collect_active_keys(messages)
+            step_memory_only = True
+            step_made_progress = False
 
             for tc_idx, tc in enumerate(valid_tool_calls):
                 tc_id = str(tc.get("id") or f"call_{step_idx}_{tc_idx}")
                 fn = tc.get("function") if isinstance(tc.get("function"), dict) else {}
                 fname = str(fn.get("name") or "")
                 raw_args = fn.get("arguments")
-                tool_out = _dispatch_tool_call(
+                if fname not in {"recall_events", "search_memory_disk"}:
+                    step_memory_only = False
+                tool_out, msg_meta, made_progress = _dispatch_tool_call(
                     runtime,
                     run_id=run_id,
                     step_idx=step_idx,
                     fname=fname,
                     raw_args=raw_args,
                     prompt=prompt,
+                    messages=messages,
                     active_user_tools=active_user_tools,
                     executed_tool_ledger=executed_tool_ledger,
                     per_recall_max_chars=per_recall_max_chars,
                     recalled_ids=recalled_ids,
                     disk_queries=disk_queries,
+                    guard=guard,
+                    active_recall_keys=active_recall_keys,
+                    active_search_keys=active_search_keys,
                 )
+                if made_progress:
+                    step_made_progress = True
                 tool_out = tool_out.encode("utf-8", errors="replace").decode("utf-8")
 
                 persisted_now = False
@@ -237,15 +255,22 @@ def run_step_loop(
                         f"{tool_out[:preview_chars]}"
                     )
 
-                messages.append(
-                    {
-                        "role": "tool",
-                        "tool_call_id": tc_id,
-                        "name": fname,
-                        "content": inline_content,
-                        "_persisted_on_disk": persisted_now or fname == "recall_events",
-                    }
-                )
+                tool_msg: dict[str, Any] = {
+                    "role": "tool",
+                    "tool_call_id": tc_id,
+                    "name": fname,
+                    "content": inline_content,
+                    "_persisted_on_disk": persisted_now or fname in {"recall_events", "search_memory_disk"},
+                }
+                tool_msg.update(msg_meta)
+                messages.append(tool_msg)
+
+            nudge = guard.record_step_outcome(
+                memory_only=step_memory_only,
+                made_progress=step_made_progress,
+            )
+            if nudge is not None:
+                messages.append(nudge)
     finally:
         try:
             remaining_batch: list[tuple[EventKind, str, str | None]] = []
@@ -326,43 +351,54 @@ def _dispatch_tool_call(
     fname: str,
     raw_args: Any,
     prompt: str,
+    messages: list[dict[str, Any]],
     active_user_tools: dict[str, ToolEntry],
     executed_tool_ledger: list[str],
     per_recall_max_chars: int,
     recalled_ids: list[int],
     disk_queries: list[str],
-) -> str:
+    guard: MemoryToolGuard,
+    active_recall_keys: set[tuple[int, int]],
+    active_search_keys: set[tuple[str, str | None, str | None, bool]],
+) -> tuple[str, dict[str, Any], bool]:
     args, parse_err = parse_tool_arguments(raw_args)
     if parse_err is not None:
-        return f"ERROR: {parse_err}"
+        return f"ERROR: {parse_err}", {}, False
     if fname == "recall_events":
-        return handle_recall_events(
+        return guard.dispatch_recall(
             runtime.mmu,
             args,
             per_recall_max_chars=per_recall_max_chars,
             recalled_ids=recalled_ids,
+            active_recall_keys=active_recall_keys,
         )
     if fname == "search_memory_disk":
-        return handle_search_memory_disk(
+        return guard.dispatch_search(
             runtime.mmu,
             args,
             fallback_query=prompt,
+            messages=messages,
             embed_fn=runtime.embed_fn,
             embedding_model=runtime.config.embedding_model,
             disk_queries=disk_queries,
+            active_search_keys=active_search_keys,
         )
     if fname == "request_tools":
         raw_names = args.get("tool_names")
         if not isinstance(raw_names, list):
-            return "ERROR: tool_names must be a list of tool name strings."
+            return "ERROR: tool_names must be a list of tool name strings.", {}, False
         wanted = [str(x) for x in raw_names]
         linked_now = [w for w in wanted if w in runtime.tool_by_name]
         for w in linked_now:
             active_user_tools[w] = runtime.tool_by_name[w]
         return (
-            f"JIT-linked tools now active: {linked_now}"
-            if linked_now
-            else f"No matching cold tools found for {wanted}"
+            (
+                f"JIT-linked tools now active: {linked_now}"
+                if linked_now
+                else f"No matching cold tools found for {wanted}"
+            ),
+            {},
+            bool(linked_now),
         )
     if fname in active_user_tools and fname in runtime.tool_handlers:
         safe_keys = [
@@ -387,7 +423,7 @@ def _dispatch_tool_call(
         if runtime.config.enable_mid_run_steering:
             arg_vals = " ".join(str(v)[:160] for v in args.values() if isinstance(v, (str, int, float)))
             update_active_run_focus(runtime.mmu.store.db_path, run_id, touched_text=arg_vals[:320])
-        return tool_out
+        return tool_out, {}, True
     if fname in runtime.tool_handlers:
-        return f"ERROR: Tool '{fname}' is cold/unlinked. Call request_tools(['{fname}']) first."
-    return f"ERROR: Unknown tool '{fname}'."
+        return f"ERROR: Tool '{fname}' is cold/unlinked. Call request_tools(['{fname}']) first.", {}, False
+    return f"ERROR: Unknown tool '{fname}'.", {}, False

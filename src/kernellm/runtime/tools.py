@@ -291,13 +291,25 @@ def handle_search_memory_disk(
     if not ptrs:
         return "No matching events found on Disk."
 
-    q_terms = [
-        t.lower()
-        for t in re.findall(r"[A-Za-z0-9_.-]{3,}", q)
-        if t.lower() not in {"the", "and", "for", "with", "from", "that", "this", "all", "are"}
-    ]
+    q_terms = list(
+        dict.fromkeys(
+            t.lower()
+            for t in re.findall(r"[A-Za-z0-9_.-]{3,}", q)
+            if t.lower() not in {"the", "and", "for", "with", "from", "that", "this", "all", "are"}
+        )
+    )
     hit_ids = [int(m.group(1)) for p in ptrs if (m := re.search(r"\bevt_(\d+)\b", p))]
     ev_by_id = {ev.id: ev for ev in mmu.store.get_events(hit_ids)} if hit_ids else {}
+
+    # Compute inverse line-frequency across matched events so rare signal terms outrank boilerplate headers/logs.
+    line_df: dict[str, int] = dict.fromkeys(q_terms, 0)
+    if q_terms and ev_by_id:
+        for ev_obj in ev_by_id.values():
+            for raw_ln in ev_obj.content.splitlines():
+                ln_low = raw_ln.lower()
+                for t in q_terms:
+                    if t in ln_low:
+                        line_df[t] += 1
 
     enriched: list[str] = []
     for p_line in ptrs:
@@ -305,16 +317,16 @@ def handle_search_memory_disk(
         m_id = re.search(r"\bevt_(\d+)\b", p_line)
         ev_obj = ev_by_id.get(int(m_id.group(1))) if m_id else None
         if ev_obj is not None and q_terms:
-            scored_lines: list[tuple[int, int, str]] = []
+            scored_lines: list[tuple[float, int, str]] = []
             for ln_no, raw_ln in enumerate(ev_obj.content.splitlines(), start=1):
                 ln_s = raw_ln.strip()
                 if not ln_s:
                     continue
                 ln_low = ln_s.lower()
-                hits_n = sum(1 for t in set(q_terms) if t in ln_low)
-                if hits_n > 0:
-                    scored_lines.append((hits_n, ln_no, ln_s))
+                score = sum(1.0 / (1.0 + line_df[t]) for t in q_terms if t in ln_low)
+                if score > 0.0:
+                    scored_lines.append((score, ln_no, ln_s))
             scored_lines.sort(key=lambda x: (-x[0], x[1]))
-            for _hn, ln_no, ln_s in scored_lines[:3]:
+            for _sc, ln_no, ln_s in scored_lines[:4]:
                 enriched.append(f"    verbatim L{ln_no}: {ln_s[:240]}")
     return "\n".join(enriched)

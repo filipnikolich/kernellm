@@ -7,14 +7,15 @@ import math
 import os
 import struct
 import time
+from collections.abc import Mapping
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any
 
 import pytest
 
 from kernellm.aml_server import AMLMemoryEngine
 from kernellm.decisions.base import DecisionProvider, NoulResult, QuestionSpec
-from kernellm.mmu import CognitiveMMU, MMUConfig
+from kernellm.mmu import CognitiveMMU
 from kernellm.models import AuthorityKind, EpistemicKind, EventKind, IntrinsicAxes, ScopeKind
 from kernellm.runtime import KernelRuntime, RuntimeConfig
 from kernellm.steering import (
@@ -154,7 +155,7 @@ def test_search_disk_hybrid_mixed_embeddings_date_pushdown_and_limit_guards(tmp_
 
         # 1 in-range legacy run using ONLY run_embeddings (no chunk_embeddings)
         r_leg = store.start_run("[Batch 90 | Date: 2025-07-04] Legacy run-embedded")
-        e_leg = store.append_event(r_leg.run_id, EventKind.USER_MESSAGE, "Legacy run semantic target")
+        store.append_event(r_leg.run_id, EventKind.USER_MESSAGE, "Legacy run semantic target")
         store.finish_run(r_leg.run_id)
         store.save_run_embedding(r_leg.run_id, [1.0, 0.0], model="m")
 
@@ -415,13 +416,13 @@ def test_benchmark_harness_common_empty_retry_and_strict_resume(tmp_path: Path) 
     pkg_root = str(Path(__file__).resolve().parents[1])
     if pkg_root not in sys.path:
         sys.path.insert(0, pkg_root)
+    from benchmarks import locomo_official
     from benchmarks._harness_common import (
         chat_final_with_empty_retry,
         json_path_for_prefix,
         strip_json_suffix,
         validate_resume_config,
     )
-    from benchmarks import locomo_official
 
     calls: list[dict[str, Any]] = []
 

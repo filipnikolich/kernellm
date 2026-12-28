@@ -1,7 +1,7 @@
 [project]
 name = "kernellm"
-version = "0.3.0"
-description = "Zero-prose virtual memory and tool-linking runtime for long-horizon AI agents, backed by SQLite WAL + FTS5 BM25 and pluggable Decision Model paging."
+version = "0.4.0"
+description = "Zero-compaction virtual memory and tool-linking runtime for long-horizon AI agents, backed by SQLite WAL + FTS5 BM25 and pluggable Decision Model paging."
 readme = "README.md"
 license = { text = "Apache-2.0" }
 requires-python = ">=3.12"
@@ -10,6 +10,11 @@ dependencies = [
     "httpx>=0.27.0",
     "pydantic>=2.10.0",
 ]
+
+[project.urls]
+Homepage = "https://github.com/filipnikolich/kernellm"
+Repository = "https://github.com/filipnikolich/kernellm"
+Issues = "https://github.com/filipnikolich/kernellm/issues"
 
 [project.optional-dependencies]
 gemini = [
@@ -25,7 +30,16 @@ reranker = [
 dev = [
     "pytest>=8.3.0",
     "pytest-asyncio>=0.24.0",
+    "ruff>=0.8.0",
 ]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 115
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E501", "B905"]
 
 [project.scripts]
 kernellm = "kernellm.cli:main"
