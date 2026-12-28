@@ -55,6 +55,10 @@ KerneLLM sits on the [LongMemEval-V2](https://xiaowu0162.github.io/longmemeval-v
 
 [`TECHNICAL_REPORT.md`](TECHNICAL_REPORT.md) also reports results on [LongMemEval-M](https://github.com/xiaowu0162/LongMemEval) (88.80% at 418x L1 compression over 1.28M raw tokens per query), [MemoryAgentBench](https://github.com/HUST-AI-HYZ/MemoryAgentBench) (96.0% CR-SH and 26.0% CR-MH SubEM), and [MemoryArena](https://huggingface.co/datasets/ZexueHe/memoryarena) Physics (N=20; 80% vs 50% on `gpt-6-luna`, 70% vs 80% on `Gemini-3.8-Flash`).
 
+![LongMemEval-S Categories and Cross-Suite Benchmarks](docs/assets/fig4_categories_and_suites.png)
+
+![Live KernelRuntime v0.3.0 to v0.4.0 Audit](docs/assets/fig5_runtime_audit.png)
+
 ## Quickstart
 
 ### 1. Offline verification (no API keys required)
