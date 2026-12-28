@@ -1,0 +1,37 @@
+KerneLLM
+Copyright 2026 Filip Nikolic
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Third-Party Benchmark Dataset Licensing Notice
+----------------------------------------------
+All KerneLLM source code (`src/`, `benchmarks/`, `tests/`, `scripts/`) and
+documentation are licensed under the Apache License, Version 2.0.
+
+Evaluation artifacts under `results/official/` contain evaluation questions,
+identifiers, and short reference answers reproduced from third-party public
+benchmarks strictly for reproducible evaluation and verification. Those
+third-party dataset excerpts are NOT relicensed under Apache-2.0 and remain
+subject to their original upstream licenses and attribution requirements:
+
+- LongMemEval / LongMemEval-V2 (Wu et al.): MIT License
+  https://github.com/xiaowu0162/LongMemEval
+  https://xiaowu0162.github.io/longmemeval-v2/
+- BEAM / BEAM-10M (Tavakoli et al.): Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0)
+  https://huggingface.co/datasets/Mohammadta/BEAM-10M
+- LoCoMo (Maharana et al., Snap Research): Creative Commons Attribution-NonCommercial 4.0 (CC BY-NC 4.0)
+  https://github.com/snap-research/locomo
+- MemoryAgentBench (Hu et al., ICLR 2026): Upstream benchmark repository license
+  https://github.com/HUST-AI-HYZ/MemoryAgentBench
+- MemoryArena (ICML 2026): Upstream benchmark repository license
+  https://huggingface.co/datasets/ZexueHe/memoryarena
+
+Downstream commercial users who redistribute this repository should exclude
+`results/official/locomo/` and `results/official/local_apache2/*locomo*` (which
+include CC BY-NC 4.0 question/answer excerpts) and comply with CC BY-SA 4.0
+ShareAlike attribution for `results/official/beam10m/` and
+`results/official/local_apache2/*beam10m*`.

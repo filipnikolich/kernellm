@@ -1,0 +1,8 @@
+{
+  "overall_full_set": 0.5587583148558758,
+  "gotchas_accuracy": 0.3103448275862069,
+  "static_accuracy": 0.6455026455026455,
+  "dynamic_accuracy": 0.5196850393700787,
+  "procedure_accuracy": 0.5188679245283019,
+  "memory_query_avg_seconds": 3.239087695761611
+}

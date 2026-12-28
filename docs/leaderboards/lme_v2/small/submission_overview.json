@@ -1,0 +1,89 @@
+{
+  "submission_name": "kernellm_v030_small",
+  "method": "kernellm",
+  "tier": "small",
+  "generated_at_utc": "2026-12-27T22:52:52.750492+00:00",
+  "archive_name": "kernellm_v030_small.tar.gz",
+  "system_description_file": "SYSTEM_DESCRIPTION.md",
+  "code_file": "kernellm_adapter.py",
+  "lafs": {
+    "tier": "small",
+    "t_min_seconds": 1.0,
+    "t_max_seconds": 200.0,
+    "floor_accuracy": 0.0,
+    "accuracy_unit": "percentage_points",
+    "reference_lafs": 55.76484693638005,
+    "submission_lafs": 62.86487403514957,
+    "lafs_gain": 7.100027098769516,
+    "reference_frontier": [
+      {
+        "name": "RAG: query -> slice + notes",
+        "accuracy": 51.0,
+        "latency_seconds": 0.2
+      },
+      {
+        "name": "AgentRunbook-R",
+        "accuracy": 58.6,
+        "latency_seconds": 26.9
+      },
+      {
+        "name": "AgentRunbook-C",
+        "accuracy": 74.9,
+        "latency_seconds": 108.3
+      }
+    ],
+    "submission_frontier": [
+      {
+        "name": "RAG: query -> slice + notes",
+        "accuracy": 51.0,
+        "latency_seconds": 0.2
+      },
+      {
+        "name": "deep_parallel",
+        "accuracy": 55.87583148558758,
+        "latency_seconds": 3.239087695761611
+      },
+      {
+        "name": "deep_mm",
+        "accuracy": 57.20620842572062,
+        "latency_seconds": 4.2071677006805235
+      },
+      {
+        "name": "sys2_mm",
+        "accuracy": 73.39246119733924,
+        "latency_seconds": 20.718851871227592
+      },
+      {
+        "name": "AgentRunbook-C",
+        "accuracy": 74.9,
+        "latency_seconds": 108.3
+      }
+    ]
+  },
+  "operating_points": [
+    {
+      "name": "deep_parallel",
+      "metric_overview_file": "operating_points/deep_parallel/metric_overview.json",
+      "overall_full_set": 0.5587583148558758,
+      "memory_query_avg_seconds": 3.239087695761611,
+      "lafs_accuracy_percentage_points": 55.87583148558758,
+      "lafs_latency_seconds": 3.239087695761611
+    },
+    {
+      "name": "deep_mm",
+      "metric_overview_file": "operating_points/deep_mm/metric_overview.json",
+      "overall_full_set": 0.5720620842572062,
+      "memory_query_avg_seconds": 4.2071677006805235,
+      "lafs_accuracy_percentage_points": 57.20620842572062,
+      "lafs_latency_seconds": 4.2071677006805235
+    },
+    {
+      "name": "sys2_mm",
+      "metric_overview_file": "operating_points/sys2_mm/metric_overview.json",
+      "overall_full_set": 0.7339246119733924,
+      "memory_query_avg_seconds": 20.718851871227592,
+      "lafs_accuracy_percentage_points": 73.39246119733924,
+      "lafs_latency_seconds": 20.718851871227592
+    }
+  ]
+}

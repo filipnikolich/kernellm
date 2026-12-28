@@ -1,0 +1,22 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Install dev dependencies
+        run: uv sync --extra dev
+      - name: Run offline unit tests
+        run: uv run pytest -q
+      - name: Verify all 80 committed v0.3.0 benchmark artifacts and SHA-256 checksums
+        run: uv run python scripts/verify_results.py
+      - name: Verify LongMemEval-V2 archived summary checksums
+        run: (cd docs/leaderboards/lme_v2 && sha256sum -c SHA256SUMS.txt)

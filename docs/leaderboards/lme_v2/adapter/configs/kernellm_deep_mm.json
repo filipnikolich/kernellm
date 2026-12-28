@@ -1,0 +1,24 @@
+{
+  "memory_type": "kernellm",
+  "memory_params": {
+    "decision_model": "google/gemini-decision-2",
+    "embed_model": "openai/text-embedding-3-small",
+    "enable_dense": true,
+    "enable_screenshots": true,
+    "enable_premise_verify": true,
+    "screenshots_root": "data/longmemeval-v2",
+    "l1_budget_tokens": 56000,
+    "top_k_runs": 12,
+    "max_adaptive_runs": 16,
+    "fts_limit": 48,
+    "dense_limit": 48,
+    "quoted_fts_limit": 28,
+    "max_l2_candidates": 84,
+    "max_candidate_images": 12,
+    "max_return_images": 7,
+    "image_min_prob": 0.18,
+    "chunk_chars": 8000,
+    "skip_l2_scoring": false,
+    "api_key_env": "OPENROUTER_API_KEY"
+  }
+}

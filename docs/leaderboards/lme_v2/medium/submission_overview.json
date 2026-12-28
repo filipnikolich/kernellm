@@ -1,0 +1,71 @@
+{
+  "submission_name": "kernellm_v030_medium",
+  "method": "kernellm",
+  "tier": "medium",
+  "generated_at_utc": "2026-12-28T10:11:33.773142+00:00",
+  "archive_name": "kernellm_v030_medium.tar.gz",
+  "system_description_file": "SYSTEM_DESCRIPTION.md",
+  "code_file": "kernellm_adapter.py",
+  "lafs": {
+    "tier": "medium",
+    "t_min_seconds": 1.0,
+    "t_max_seconds": 200.0,
+    "floor_accuracy": 0.0,
+    "accuracy_unit": "percentage_points",
+    "reference_lafs": 51.0740894823051,
+    "submission_lafs": 57.38626742923936,
+    "lafs_gain": 6.312177946934263,
+    "reference_frontier": [
+      {
+        "name": "RAG: query -> slice + notes",
+        "accuracy": 45.9,
+        "latency_seconds": 0.3
+      },
+      {
+        "name": "AgentRunbook-R",
+        "accuracy": 57.0,
+        "latency_seconds": 25.8
+      },
+      {
+        "name": "AgentRunbook-C",
+        "accuracy": 70.1,
+        "latency_seconds": 139.9
+      }
+    ],
+    "submission_frontier": [
+      {
+        "name": "RAG: query -> slice + notes",
+        "accuracy": 45.9,
+        "latency_seconds": 0.3
+      },
+      {
+        "name": "deep_mm",
+        "accuracy": 50.110864745011085,
+        "latency_seconds": 7.083464733354371
+      },
+      {
+        "name": "sys2_mm",
+        "accuracy": 72.06208425720621,
+        "latency_seconds": 23.729408558931045
+      }
+    ]
+  },
+  "operating_points": [
+    {
+      "name": "deep_mm",
+      "metric_overview_file": "operating_points/deep_mm/metric_overview.json",
+      "overall_full_set": 0.5011086474501109,
+      "memory_query_avg_seconds": 7.083464733354371,
+      "lafs_accuracy_percentage_points": 50.110864745011085,
+      "lafs_latency_seconds": 7.083464733354371
+    },
+    {
+      "name": "sys2_mm",
+      "metric_overview_file": "operating_points/sys2_mm/metric_overview.json",
+      "overall_full_set": 0.720620842572062,
+      "memory_query_avg_seconds": 23.729408558931045,
+      "lafs_accuracy_percentage_points": 72.06208425720621,
+      "lafs_latency_seconds": 23.729408558931045
+    }
+  ]
+}
