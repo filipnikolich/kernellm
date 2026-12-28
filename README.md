@@ -26,6 +26,12 @@ Level-2 L1 Packer  (VERBATIM events + deterministic POINTER handles)
 Level-3 Reader     (answers from L1; calls recall_events / search_memory_disk on miss)
 ```
 
+## When to use it
+
+- Use KerneLLM once conversation or agent history passes roughly 100K tokens. Below roughly 25K tokens (such as LoCoMo), raw full-context is simpler and cheaper than paying for Decision Model scanning.
+- Use it when verbatim fidelity matters and write-time LLM summarization cost ($0.00 here) or summary drift is unacceptable, including multi-session updates and multimodal agent trajectories.
+- When running the live multi-turn `KernelRuntime` in v0.3.0, pair it with strong multi-tool callers such as `google/gemini-3.8-flash`. Recall-call deduplication for weaker tool callers is planned for v0.4.0.
+
 ## Benchmark summary for v0.3.0
 
 All benchmark runs were self-run against the locked commit `3bbdfb8636` (tag `v0.3.0`, `git_dirty: false`) with zero changes to `src/` or `benchmarks/`. All 80 committed artifact files under [`results/official/`](results/README.md) (50 JSON result and metadata files across 44 arms, 15 `.hyp.jsonl` files, and 15 `.eval-results-gpt-4o` judge logs) pass `uv run python scripts/verify_results.py` (`complete=True`, `empty=0`, `failed=0`). SHA-256 manifests live in [`results/SHA256SUMS.txt`](results/SHA256SUMS.txt) and [`docs/leaderboards/lme_v2/SHA256SUMS.txt`](docs/leaderboards/lme_v2/SHA256SUMS.txt).
